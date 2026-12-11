@@ -1,0 +1,27 @@
+name: unzip
+on:
+  push:
+    paths: ['row97-site.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  x:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          test -f row97-site.zip || exit 0
+          mkdir -p /tmp/s
+          unzip -o row97-site.zip -d /tmp/s
+          ls -la /tmp/s
+          rm -rf /tmp/s/__MACOSX /tmp/s/.github
+          if [ ! -e /tmp/s/index.html ]; then d=$(find /tmp/s -mindepth 2 -maxdepth 3 -name index.html -print -quit); if [ -n "$d" ]; then cp -a "$(dirname "$d")"/. /tmp/s/; rm -rf "$(dirname "$d")"; fi; fi
+          cp -a /tmp/s/. .
+          rm -f row97-site.zip
+          printf 'FROM nginx:alpine\nCOPY . /usr/share/nginx/html\nEXPOSE 80\n' > Dockerfile
+          git config user.name github-actions
+          git config user.email actions@github.com
+          git add -A
+          git commit -m 'Add site contents and Dockerfile' || exit 0
+          git push
